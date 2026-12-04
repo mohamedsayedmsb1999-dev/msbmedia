@@ -1,9 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://www.msbmedia.agency",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-msb-customer-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
 };
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -14,8 +16,10 @@ const RESEND_FROM = Deno.env.get("RESEND_FROM") ?? "";
 const OWNER_EMAIL = Deno.env.get("MSB_OWNER_EMAIL") ?? "mohamedsayedmsb1999@gmail.com";
 const admin = createClient(SUPABASE_URL, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" } });
 const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const normalizeDigits = (value: unknown) => String(value ?? "").replace(/[٠-٩۰-۹]/g, digit => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10));
+const normalizeEgyptPhone = (value: unknown) => { const raw = normalizeDigits(value).replace(/[^0-9+]/g, ""); if (raw.startsWith("+20")) return `0${raw.slice(3)}`; if (raw.startsWith("20") && raw.length === 12) return `0${raw.slice(2)}`; return raw; };
 const hex = (bytes: Uint8Array) => Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] ?? character));
 const orderDisplayCode = (orderId: string) => { const hexValue = String(orderId ?? "").replace(/-/g, "").replace(/[^0-9a-f]/gi, ""); try { return String(100000n + (BigInt(`0x${hexValue || "0"}`) % 900000n)); } catch { return String(100000 + Math.abs([...String(orderId ?? "")].reduce((sum, character) => (sum * 31 + character.charCodeAt(0)) % 900000, 0))); } };
@@ -208,7 +212,7 @@ async function handleJson(request: Request) {
   if (action === "register") {
     const fullName = text(input.fullName, 100);
     const username = text(input.username, 40).toLowerCase();
-    const phone = text(input.phone, 32);
+    const phone = normalizeEgyptPhone(input.phone);
     const email = text(input.email, 320).toLowerCase();
     const password = text(input.password, 128);
     if (fullName.length < 2 || !/^[a-z]{4,20}$/.test(username) || !/^01[0125][0-9]{8}$/.test(phone) || (email && !email.includes("@")) || password.length < 6) return json({ ok: false, message: "تحقق من الاسم ورقم الهاتف والبريد وكلمة المرور." }, 400);
@@ -228,7 +232,7 @@ async function handleJson(request: Request) {
   }
 
   if (action === "sign_in") {
-    const phone = text(input.phone, 32);
+    const phone = normalizeEgyptPhone(input.phone);
     const email = text(input.email, 320).toLowerCase();
     const username = text(input.username, 40).toLowerCase().replace(/@msb$/, "");
     const password = text(input.password, 128);
@@ -247,7 +251,7 @@ async function handleJson(request: Request) {
   }
 
   if (action === "reset_password") {
-    const phone = text(input.phone, 32);
+    const phone = normalizeEgyptPhone(input.phone);
     const email = text(input.email, 320).toLowerCase();
     const newPassword = text(input.newPassword, 128);
     if (!/^01[0125][0-9]{8}$/.test(phone) || !email.includes("@") || newPassword.length < 6) return json({ ok: false, message: "تحقق من رقم الهاتف والجيميل وكلمة المرور الجديدة." }, 400);
