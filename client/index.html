@@ -164,6 +164,14 @@
       .smm-workspace { width: 100%; min-width: 0; display: flex !important; flex-direction: column !important; gap: 1rem; }
       .smm-workspace > #orderFormMain, .smm-workspace > .smm-terms { width: 100% !important; min-width: 0; }
     }
+    /* Desktop readability: keep the mobile layout unchanged while making dense labels readable on larger screens. */
+    @media (min-width: 1024px) {
+      body [class~="text-xs"] { font-size: 1rem !important; }
+      body [class~="text-sm"] { font-size: 1.05rem !important; }
+      body [class~="text-[11px]"] { font-size: .88rem !important; }
+      body [class~="text-[10px]"] { font-size: .82rem !important; }
+      body [class~="text-[9px]"] { font-size: .75rem !important; }
+    }
   </style>
   <script>try{const known=Boolean(localStorage.getItem('msb_customer_token')&&localStorage.getItem('msb_current_user'));document.documentElement.classList.add(known?'msb-session-known':'msb-public-visitor')}catch(e){document.documentElement.classList.add('msb-public-visitor')}</script>
 </head>
